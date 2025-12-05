@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الأكواد</title>
+<style>
+body {
+  font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+  margin:0;
+  padding:20px;
+}
+
+h2 {
+  text-align:center;
+  color:#333;
+  margin-bottom:30px;
+}
+
+#codes_list {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+
+.code-box {
+  background:#fff;
+  padding:15px;
+  border-radius:12px;
+  box-shadow:0 4px 15px rgba(0,0,0,0.1);
+  transition: transform 0.3s, box-shadow 0.3s;
+  opacity:0;
+  transform:translateY(20px);
+  animation:fadeIn 0.5s forwards;
+}
+
+.code-box:hover {
+  transform:translateY(-5px);
+  box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+.code-box h4 {
+  margin:0 0 10px 0;
+  color:#007bff;
+}
+
+.code-box pre {
+  background:#f0f0f0;
+  padding:10px;
+  border-radius:8px;
+  overflow-x:auto;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+}
+
+button {
+  padding:8px 12px;
+  margin:5px 5px 0 0;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  transition:0.2s;
+}
+
+.copy-btn { background:#28a745; color:#fff; }
+.copy-btn:hover { background:#218838; }
+
+.buy-btn { background:#ffc107; color:#000; }
+.buy-btn:hover { background:#e0a800; }
+
+.contact-btn { background:#17a2b8; color:#fff; }
+.contact-btn:hover { background:#117a8b; }
+
+.copy-alert {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#28a745;
+  color:#fff;
+  padding:12px 18px;
+  border-radius:10px;
+  box-shadow:0 4px 15px rgba(0,0,0,0.2);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 0.3s ease;
+}
+
+@keyframes fadeIn {
+  to { opacity:1; transform:translateY(0); }
+}
+
+@media(max-width:600px){
+  #codes_list{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<h2>الأكواد المتاحة</h2>
+<div id="codes_list"></div>
+
+<div id="copyAlert" class="copy-alert">تم نسخ الكود!</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBIwo_5BOqc1P9CO1l3054Gc3S9h1vqHmY",
+  authDomain: "codesspider-4ba2b.firebaseapp.com",
+  projectId: "codesspider-4ba2b",
+  storageBucket: "codesspider-4ba2b.firebasestorage.app",
+  messagingSenderId: "20155738358",
+  appId: "1:20155738358:web:115ab5d0de395a21e824d7",
+  measurementId: "G-MHC167Q9E2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+async function loadCodes(){
+  const snapshot = await getDocs(collection(db,"codes"));
+  let html = '';
+  snapshot.forEach(doc=>{
+    const data = doc.data();
+    html += `<div class="code-box">
+      <h4>${data.title}</h4>
+      <pre>${data.code_text}</pre>
+      ${data.buyLink ? `<button class="buy-btn" onclick="window.open('${data.buyLink}','_blank')">شراء الكود</button>` : ''}
+      <button class="copy-btn" onclick="copyCode(\`${data.code_text}\`)">نسخ</button>
+      <button class="contact-btn" onclick="contactDev()">تواصل مع المطور</button>
+    </div>`;
+  });
+  document.getElementById('codes_list').innerHTML = html;
+}
+
+// نسخ الكود
+window.copyCode = function(text){
+  navigator.clipboard.writeText(text).then(()=>{
+    const alertDiv = document.getElementById('copyAlert');
+    alertDiv.style.opacity='1';
+    setTimeout(()=>{ alertDiv.style.opacity='0'; },1500);
+  });
+}
+
+// تواصل مع المطور
+window.contactDev = function(){
+  window.open('https://t.me/YourTelegram','_blank'); // ضع رابطك هنا
+}
+
+loadCodes();
+</script>
+</body>
+</html>

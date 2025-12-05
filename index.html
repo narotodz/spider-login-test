@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخولي</title>
+<style>
+body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#f5f7fa,#c3cfe2);margin:0;display:flex;justify-content:center;align-items:center;height:100vh;}
+.container{background:#fff;padding:30px;border-radius:12px;box-shadow:0 8px 25px rgba(0,0,0,0.15);width:100%;max-width:400px;}
+h2{text-align:center;margin-bottom:20px;color:#007bff;}
+input{width:100%;padding:10px;margin:10px 0;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;}
+button{width:100%;padding:10px;border:none;border-radius:8px;background:#28a745;color:#fff;font-size:16px;cursor:pointer;margin-top:10px;transition:0.3s;}
+button:hover{background:#218838;}
+.error{color:red;text-align:center;margin-top:10px;}
+.success{color:green;text-align:center;margin-top:10px;}
+.toggle-link{text-align:center;margin-top:15px;cursor:pointer;color:#007bff;}
+.toggle-link:hover{text-decoration:underline;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2 id="formTitle">تسجيل جديد</h2>
+
+<input type="email" id="email" placeholder="البريد الإلكتروني">
+<input type="password" id="password" placeholder="كلمة المرور">
+<input type="password" id="confirmPassword" placeholder="تأكيد كلمة المرور" />
+
+<button id="submitBtn">تسجيل</button>
+<div class="error" id="errorMsg"></div>
+<div class="success" id="successMsg"></div>
+<div class="toggle-link" id="toggleForm">لديك حساب؟ تسجيل الدخول</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBIwo_5BOqc1P9CO1l3054Gc3S9h1vqHmY",
+  authDomain: "codesspider-4ba2b.firebaseapp.com",
+  projectId: "codesspider-4ba2b",
+  storageBucket: "codesspider-4ba2b.firebasestorage.app",
+  messagingSenderId: "20155738358",
+  appId: "1:20155738358:web:115ab5d0de395a21e824d7",
+  measurementId: "G-MHC167Q9E2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let mode="register"; // register or login
+
+const formTitle = document.getElementById('formTitle');
+const submitBtn = document.getElementById('submitBtn');
+const toggleForm = document.getElementById('toggleForm');
+const confirmPasswordInput = document.getElementById('confirmPassword');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+const errorMsg = document.getElementById('errorMsg');
+const successMsg = document.getElementById('successMsg');
+
+toggleForm.addEventListener('click', ()=>{
+  errorMsg.textContent=''; successMsg.textContent='';
+  if(mode==="register"){
+    mode="login";
+    formTitle.textContent="تسجيل الدخول";
+    submitBtn.textContent="دخول";
+    confirmPasswordInput.style.display="none";
+    toggleForm.textContent="ليس لديك حساب؟ تسجيل جديد";
+  } else {
+    mode="register";
+    formTitle.textContent="تسجيل جديد";
+    submitBtn.textContent="تسجيل";
+    confirmPasswordInput.style.display="block";
+    toggleForm.textContent="لديك حساب؟ تسجيل الدخول";
+  }
+});
+
+submitBtn.addEventListener('click', async ()=>{
+  const email = emailInput.value.trim();
+  const password = passwordInput.value.trim();
+  const confirmPassword = confirmPasswordInput.value.trim();
+  errorMsg.textContent=''; successMsg.textContent='';
+
+  if(!email || !password){ errorMsg.textContent="الرجاء ملء جميع الحقول"; return; }
+
+  try{
+    const q = query(collection(db,'users'), where('email','==',email));
+    const snapshot = await getDocs(q);
+    let uid='';
+    snapshot.forEach(doc=>{ uid = doc.id; });
+
+    if(mode==="register"){
+      if(!confirmPassword){ errorMsg.textContent="الرجاء تأكيد كلمة المرور"; return; }
+      if(password!==confirmPassword){ errorMsg.textContent="كلمة المرور غير متطابقة"; return; }
+      if(!snapshot.empty){ errorMsg.textContent="هذا البريد مستخدم بالفعل"; return; }
+      await addDoc(collection(db,'users'), { email, password, createdAt:new Date() });
+      successMsg.textContent="تم التسجيل! جاري إرسال رابط التحقق...";
+      sendEmailLink(email);
+
+    } else if(mode==="login"){
+      if(snapshot.empty){ errorMsg.textContent="المستخدم غير موجود"; return; }
+      let valid=false;
+      snapshot.forEach(doc=>{ if(doc.data().password===password) valid=true; });
+      if(!valid){ errorMsg.textContent="كلمة المرور غير صحيحة"; return; }
+      successMsg.textContent="جارٍ إرسال رابط التحقق للبريد الإلكتروني...";
+      sendEmailLink(email);
+    }
+
+  }catch(err){
+    console.error(err);
+    errorMsg.textContent="حدث خطأ، حاول مرة أخرى";
+  }
+});
+
+// إرسال رابط التحقق
+function sendEmailLink(email){
+  const actionCodeSettings = {
+    url: window.location.origin + '/index2.html',
+    handleCodeInApp: true
+  };
+  sendSignInLinkToEmail(auth, email, actionCodeSettings)
+    .then(()=>{
+      window.localStorage.setItem('emailForSignIn', email);
+      alert("تم إرسال رابط التحقق إلى بريدك الإلكتروني. افتحه لتسجيل الدخول.");
+    })
+    .catch(error=>{
+      console.error(error);
+      errorMsg.textContent="حدث خطأ أثناء إرسال الرابط";
+    });
+}
+
+// التحقق من رابط التفعيل عند فتح الصفحة
+if(isSignInWithEmailLink(auth, window.location.href)){
+  let email = window.localStorage.getItem('emailForSignIn');
+  if(!email){
+    email = window.prompt('أدخل بريدك الإلكتروني للتحقق');
+  }
+  signInWithEmailLink(auth, email, window.location.href)
+    .then(result=>{
+      window.localStorage.removeItem('emailForSignIn');
+      alert("تم التحقق بنجاح! جاري التوجيه...");
+      window.location.href='index2.html';
+    })
+    .catch(error=>{
+      console.error(error);
+      alert("حدث خطأ أثناء التحقق من البريد الإلكتروني");
+    });
+}
+</script>
+
+</body>
+</html>
